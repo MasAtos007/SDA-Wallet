@@ -4,8 +4,14 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import com.sidrachain.wallet.bridge.AndroidBridge;
@@ -19,6 +25,10 @@ public class MainActivity extends AppCompatActivity {
 
     public static WebView walletWebView;
     public static AndroidBridge walletBridge;
+
+    // Sidra Cold Vault: izin kamera untuk getUserMedia() (pemindai QR) di wallet WebView
+    private static final int REQ_CAMERA = 7011;
+    private PermissionRequest pendingWebPermission;
 
     public static final String ACTION_BRIDGE_REQUEST  = "com.sidrachain.wallet.BRIDGE_REQUEST";
     public static final String ACTION_BRIDGE_RESPONSE = "com.sidrachain.wallet.BRIDGE_RESPONSE";
@@ -86,6 +96,7 @@ public class MainActivity extends AppCompatActivity {
 
         webViewManager = new WebViewManager(this, webView);
         webViewManager.setupWalletWebView();
+        setupColdVaultCameraPermission();
 
         // Wallet WebView harus tetap hidup saat BrowserActivity ada di depan
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -104,6 +115,61 @@ public class MainActivity extends AppCompatActivity {
         );
 
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    // ---------------------------------------------------------------
+    // SIDRA COLD VAULT - izin kamera WebView
+    // CATATAN: setWebChromeClient() MENGGANTIKAN client sebelumnya. Jika
+    // WebViewManager.setupWalletWebView() sudah memasang WebChromeClient sendiri,
+    // pindahkan dua method onPermissionRequest/onPermissionRequestCanceled di bawah
+    // ke client tersebut dan hapus pemanggilan setupColdVaultCameraPermission().
+    // ---------------------------------------------------------------
+    private void setupColdVaultCameraPermission() {
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    boolean wantsCamera = false, other = false;
+                    for (String r : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCamera = true;
+                        else other = true;
+                    }
+                    // Hanya halaman lokal wallet (file://) + hanya kamera (bukan mikrofon dll)
+                    String scheme = request.getOrigin() != null ? request.getOrigin().getScheme() : "";
+                    if (!wantsCamera || other || !"file".equals(scheme)) {
+                        request.deny();
+                        return;
+                    }
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                            == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (pendingWebPermission != null) pendingWebPermission.deny();
+                        pendingWebPermission = request;
+                        ActivityCompat.requestPermissions(MainActivity.this,
+                                new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+                    }
+                });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (request == pendingWebPermission) pendingWebPermission = null;
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_CAMERA || pendingWebPermission == null) return;
+        PermissionRequest req = pendingWebPermission;
+        pendingWebPermission = null;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            req.deny();
+        }
     }
 
     public void sendResponseToBrowser(String requestId,
