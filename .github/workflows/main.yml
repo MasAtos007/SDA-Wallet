@@ -17,8 +17,11 @@ jobs:
       - name: Download Offline QR Scanner Library
         run: |
           mkdir -p app/src/main/assets/vendor
-          curl -fL https://unpkg.com -o app/src/main/assets/vendor/html5-qrcode.min.js
-          test -s app/src/main/assets/vendor/html5-qrcode.min.js || { echo "::error::Gagal mengunduh html5-qrcode.min.js"; exit 1; }
+          npm pack html5-qrcode@2.3.8
+          tar -xzf html5-qrcode-2.3.8.tgz
+          cp package/html5-qrcode.min.js app/src/main/assets/vendor/html5-qrcode.min.js
+          rm -rf package html5-qrcode-2.3.8.tgz
+          test -s app/src/main/assets/vendor/html5-qrcode.min.js || { echo "::error::Gagal mengekstrak html5-qrcode.min.js"; exit 1; }
           ls -lh app/src/main/assets/vendor/html5-qrcode.min.js
 
       - name: Debug - struktur repo
@@ -41,9 +44,6 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # Default action ini memasang paket "tools" yang sudah dihapus dari
-          # repository Google (error: Failed to find package 'tools').
-          # String kosong = lewati paket tambahan. Lisensi tetap diterima otomatis.
           packages: ''
 
       - name: Decode Keystore
