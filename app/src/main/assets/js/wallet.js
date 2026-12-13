@@ -680,7 +680,7 @@ function renderSavedAddresses() {
     wallets.forEach((w, i) => {
 
         const opt      = document.createElement("option");
-        const icon     = w.type === "pk" ? "[PK]" : "[W]";
+        const icon     = w.type === "pk" ? "[PK]" : (w.type === "cold-vault" ? "[CV]" : "[W]");
         const short    = w.address.slice(0, 6) + "..." + w.address.slice(-4);
         const isActive = active?.address?.toLowerCase() === w.address.toLowerCase();
 
@@ -731,7 +731,7 @@ function renderWallets() {
         const opt   = document.createElement("option");
         opt.value   = String(i);
 
-        const badge = w.type === "pk" ? " " : " [W]";
+        const badge = w.type === "pk" ? " " : (w.type === "cold-vault" ? " [CV]" : " [W]");
         opt.textContent = (w.name || "Wallet " + (i + 1)) + badge;
 
         if (i === saved) opt.selected = true;
