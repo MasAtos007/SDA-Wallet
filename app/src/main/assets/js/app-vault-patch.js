@@ -3,7 +3,8 @@
 // [FIX-A] walletSelect change: pakai refreshAll bukan autoRefreshIfNeeded
 // [FIX-B] window.onload: refreshAll setelah unlock selesai
 // [FIX-C] _executeReset: hapus SEMUA cache saldo dari localStorage
-// [FIX-D] cegah duplikat wallet saat sync
+// [FIX-D] cegah duplikat wallet saat sync (prioritas pk > cold-vault > watch)
+// [FIX-E] type "cold-vault" TIDAK diblok Send/Swap/LP (hanya "watch" yang diblok)
 // =====================================
 
 window.onload = async () => {
@@ -179,19 +180,23 @@ function _executeReset() {
 const _origSetWallets = window.setWallets;
 if (typeof _origSetWallets === "function") {
     window.setWallets = function(data) {
-        // Deduplikasi  -  address yang sama hanya simpan satu, prioritas type "pk"
-        const seen = new Map();
-        (data || []).forEach(w => {
-            const addr = w.address?.toLowerCase();
-            if (!addr) return;
-            const existing = seen.get(addr);
-            // Kalau sudah ada dan yang baru tipenya "pk", override
-            if (!existing || w.type === "pk") {
-                seen.set(addr, w);
-            }
-        });
-        const deduped = Array.from(seen.values());
-        _origSetWallets(deduped);
+        // Deduplikasi per address, prioritas tipe: pk > cold-vault > watch.
+        // (logika ada di storage.js -> dedupeWallets; fallback lokal kalau belum ada)
+        let list = data || [];
+        if (typeof window.dedupeWallets === "function") {
+            list = window.dedupeWallets(list);
+        } else {
+            const rank = { "pk": 3, "cold-vault": 2, "watch": 1 };
+            const seen = new Map();
+            list.forEach(w => {
+                const addr = w.address?.toLowerCase();
+                if (!addr) return;
+                const ex = seen.get(addr);
+                if (!ex || (rank[w.type] || 0) > (rank[ex.type] || 0)) seen.set(addr, w);
+            });
+            list = Array.from(seen.values());
+        }
+        _origSetWallets(list);
     };
 }
 
@@ -203,6 +208,8 @@ if (typeof _origSetWallets === "function") {
 function isWatchOnlyWallet() {
     const w = (typeof getSelectedWallet === "function") ? getSelectedWallet() : null;
     if (!w) return false; // tidak ada wallet -> biarkan flow lain yang handle
+    // [FIX-E] HANYA "watch" yang diblok. "cold-vault" dan "pk" LOLOS:
+    // cold-vault menandatangani lewat QR (COLD_VAULT_BRIDGE), tanpa signer lokal.
     return w.type === "watch";
 }
 
