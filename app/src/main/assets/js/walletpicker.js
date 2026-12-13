@@ -26,6 +26,37 @@ if (typeof window.applyLang === "function" && !window._wpApplyLangHooked) {
     };
 }
 
+// ==========================
+// BADGE TIPE WALLET: Full Access / View Only / COLD VAULT
+// ==========================
+(function injectColdVaultBadgeStyle() {
+    if (document.getElementById("wpColdVaultStyle")) return;
+    const st = document.createElement("style");
+    st.id = "wpColdVaultStyle";
+    st.textContent =
+        ".wp-badge.cold-vault{background:linear-gradient(135deg,rgba(106,63,212,.28),rgba(217,194,106,.22))!important;" +
+        "color:#d9c26a!important;border:1px solid rgba(217,194,106,.45)!important;font-weight:700;letter-spacing:.4px;}" +
+        ".wp-badge.cold-vault i{color:#d9c26a!important;}" +
+        ".wp-avatar.cold-vault{background:linear-gradient(135deg,#6a3fd4,#b8962e)!important;color:#fff!important;}";
+    document.head.appendChild(st);
+})();
+
+function _wpAvatarCls(w) {
+    if (w && w.type === "pk") return "";
+    if (w && w.type === "cold-vault") return " cold-vault";
+    return " view-only";
+}
+
+function _wpBadgeHTML(w) {
+    if (w && w.type === "pk") {
+        return '<span class="wp-badge full-access"><i class="fa-solid fa-key"></i> ' + _wpT("wp_full_access", "Full Access") + '</span>';
+    }
+    if (w && w.type === "cold-vault") {
+        return '<span class="wp-badge cold-vault"><i class="fa-solid fa-shield-halved"></i> ' + _wpT("wp_cold_vault", "COLD VAULT") + '</span>';
+    }
+    return '<span class="wp-badge view-only"><i class="fa-solid fa-eye"></i> ' + _wpT("wp_view_only", "View Only") + '</span>';
+}
+
 function initWalletPickerOverlay() {
     if (_wpInitDone) return;
     const nativeSelect = document.getElementById("walletSelect");
@@ -123,14 +154,11 @@ function renderWalletPickerList() {
         const el = document.createElement("div");
         el.className = "wp-item" + (isActive ? " selected" : "");
         el.innerHTML = `
-            <div class="wp-avatar${isFullAccess ? "" : " view-only"}">${initial}</div>
+            <div class="wp-avatar${_wpAvatarCls(w)}">${initial}</div>
             <div class="wp-meta">
                 <p class="wp-name">${w.name || "Wallet"}${isActive ? '<span class="wp-active-tag">&#9679; ' + _wpT("account_active_badge", "Aktif") + '</span>' : ""}</p>
                 <p class="wp-addr">${shortAddr}</p>
-                <span class="wp-badge ${isFullAccess ? "full-access" : "view-only"}">
-                    <i class="fa-solid ${isFullAccess ? "fa-key" : "fa-eye"}"></i>
-                    ${isFullAccess ? _wpT("wp_full_access", "Full Access") : _wpT("wp_view_only", "View Only")}
-                </span>
+                ${_wpBadgeHTML(w)}
             </div>
             <div class="wp-radio"><div class="wp-radio-dot"></div></div>
             <button class="wp-menu-btn" data-index="${index}" aria-label="Menu wallet" type="button">
@@ -368,14 +396,11 @@ function renderSavedAddressList() {
         const el = document.createElement("div");
         el.className = "wp-item" + (isSelected ? " selected" : "");
         el.innerHTML = `
-            <div class="wp-avatar${isFullAccess ? "" : " view-only"}">${initial}</div>
+            <div class="wp-avatar${_wpAvatarCls(w)}">${initial}</div>
             <div class="wp-meta">
                 <p class="wp-name">${w.name || "Wallet"}${isActive ? '<span class="wp-active-tag">&#9679; ' + _wpT("account_active_badge", "Aktif") + '</span>' : ""}</p>
                 <p class="wp-addr">${shortAddr}</p>
-                <span class="wp-badge ${isFullAccess ? "full-access" : "view-only"}">
-                    <i class="fa-solid ${isFullAccess ? "fa-key" : "fa-eye"}"></i>
-                    ${isFullAccess ? _wpT("wp_full_access", "Full Access") : _wpT("wp_view_only", "View Only")}
-                </span>
+                ${_wpBadgeHTML(w)}
             </div>
             <div class="wp-radio"><div class="wp-radio-dot"></div></div>
         `;
