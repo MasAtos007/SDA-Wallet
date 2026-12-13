@@ -14,6 +14,13 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
+      - name: Download Offline QR Scanner Library
+        run: |
+          mkdir -p app/src/main/assets/vendor
+          curl -fL https://unpkg.com -o app/src/main/assets/vendor/html5-qrcode.min.js
+          test -s app/src/main/assets/vendor/html5-qrcode.min.js || { echo "::error::Gagal mengunduh html5-qrcode.min.js"; exit 1; }
+          ls -lh app/src/main/assets/vendor/html5-qrcode.min.js
+
       - name: Debug - struktur repo
         run: |
           echo "PWD: $(pwd)"
