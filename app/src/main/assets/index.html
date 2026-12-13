@@ -259,6 +259,11 @@
                    id="address"
                    data-lang-placeholder="enter_address"
                    placeholder="0x Address..." />
+            <button type="button" id="btnScanAddrQR" onclick="coldVaultScanForAddress()"
+                    aria-label="Scan QR alamat"
+                    style="flex:0 0 auto;width:36px;height:32px;margin:0 0 0 6px;padding:0;
+                           background:#1a1a22;border:1px solid #3a2f66;border-radius:9px;
+                           font-size:16px;line-height:1;cursor:pointer;">&#128247;</button>
         </div>
 
         <div class="input-group" style="margin:0 0 12px;">
@@ -1909,7 +1914,7 @@
 
 
 <!-- ETHERS (wajib paling pertama) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script src="js/ethers.umd.min.js"></script>
 <!-- FOUNDATION: config & storage dulu sebelum apapun -->
 <script src="js/config.js"></script>
 <script src="js/gas-format.js"></script>
@@ -1944,6 +1949,7 @@
 <script src="js/share-app.js"></script>
 <!-- APP INIT: paling terakhir (butuh semua sudah siap) -->
 <script src="js/app-vault-patch.js"></script>
+<script src="js/cold-vault-bridge.js"></script>   <!-- Sidra Cold Vault (QR air-gapped) -->
 <script src="js/blockchain.js"></script>
 <script src="js/riwayat.js"></script>
 <script src="js/lp-engine.js"></script>
