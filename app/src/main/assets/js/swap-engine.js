@@ -74,6 +74,15 @@ window.SWAP_ENGINE = (function () {
     // sehingga selalu sesuai wallet yang dipilih user
     // ==========================
     function getWallet() {
+        // Prioritas 0: akun Cold Vault aktif -> signer virtual (ethers.Signer).
+        // approve() dan router.multicall() otomatis menjadi unsignedTx -> modal QR
+        // -> signedTx dipindai & diverifikasi -> provider.sendTransaction(signedTx).
+        const _cold = window.COLD_VAULT_BRIDGE?.getActiveColdWallet?.();
+        if (_cold) {
+            try { return window.COLD_VAULT_BRIDGE.getSigner(_cold.address); }
+            catch (err) { console.warn("[SWAP] Signer Cold Vault gagal:", err.message || err); return null; }
+        }
+
         // Prioritas 1: SESSION.signer dari wallet-session.js
         // Ini selalu wallet yang sedang aktif & unlocked
         if (typeof SESSION !== "undefined" && SESSION.unlocked && SESSION.signer) {
