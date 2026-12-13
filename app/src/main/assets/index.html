@@ -1914,7 +1914,9 @@
 
 
 <!-- ETHERS (wajib paling pertama) -->
-<script src="js/ethers.umd.min.js"></script>
+<script src="vendor/ethers.min.js"></script>
+<!-- fallback: pakai lokasi lama jika vendor/ethers.min.js tidak ada -->
+<script>if (!window.ethers) document.write('<script src="js/ethers.umd.min.js"><\/script>');</script>
 <!-- FOUNDATION: config & storage dulu sebelum apapun -->
 <script src="js/config.js"></script>
 <script src="js/gas-format.js"></script>
