@@ -4,6 +4,32 @@
 const KEY = "sda_wallets";
 
 // ==========================
+// TIPE WALLET + PRIORITAS DEDUP
+// pk (full access) > cold-vault (air-gapped, tanda tangan via QR) > watch (pantau saja)
+// ==========================
+window.WALLET_TYPE_RANK = { "pk": 3, "cold-vault": 2, "watch": 1 };
+
+function isColdVaultWallet(w){
+    return !!w && w.type === "cold-vault";
+}
+
+// Satu address = satu entri. Yang tipenya berprioritas lebih tinggi menang,
+// sehingga "cold-vault" TIDAK terhapus oleh entri "watch" dengan address sama.
+function dedupeWallets(list){
+    const rank = window.WALLET_TYPE_RANK;
+    const seen = new Map();
+    (list || []).forEach(w => {
+        const addr = w && w.address ? String(w.address).toLowerCase() : "";
+        if(!addr) return;
+        const ex = seen.get(addr);
+        if(!ex || (rank[w.type] || 0) > (rank[ex.type] || 0)) seen.set(addr, w);
+    });
+    return Array.from(seen.values());
+}
+window.dedupeWallets = dedupeWallets;
+window.isColdVaultWallet = isColdVaultWallet;
+
+// ==========================
 // GET WALLET
 // ==========================
 function getWallets(){
@@ -18,7 +44,8 @@ function getWallets(){
 // SAVE WALLET
 // ==========================
 function setWallets(data){
-    localStorage.setItem(KEY, JSON.stringify(data));
+    // type "cold-vault" disimpan apa adanya; hanya duplikat address yang dibuang (lihat dedupeWallets)
+    localStorage.setItem(KEY, JSON.stringify(dedupeWallets(data)));
 }
 
 // ==========================
