@@ -286,10 +286,12 @@ async function sendTx() {
         return;
     }
 
-    // Cek wallet
-    const signer = SESSION?.unlocked && SESSION?.signer
-        ? SESSION.signer
-        : null;
+    // Cek wallet (akun Cold Vault air-gapped tidak butuh signer lokal;
+    // tanda tangan diminta lewat QR saat executeSendTx -> COLD_VAULT_BRIDGE)
+    const coldWallet = window.COLD_VAULT_BRIDGE?.getActiveColdWallet?.() || null;
+    const signer = coldWallet
+        ? true
+        : (SESSION?.unlocked && SESSION?.signer ? SESSION.signer : null);
 
     if (!signer) {
         showToast?.("Unlock wallet dulu", "error");
@@ -305,6 +307,7 @@ async function sendTx() {
     const isNative = !tokenData.address || tokenData.address === "native" || tokenData.type === "native";
 
     const fromAddress =
+        coldWallet?.address ||
         getSelectedWallet?.()?.address ||
         SESSION?.address ||
         "";
