@@ -40,7 +40,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (openSendBtn && sendModal) {
         openSendBtn.addEventListener("click", () => {
 
-            if (!SESSION?.unlocked || !SESSION?.signer) {
+            // Cold Vault (air-gapped) tidak butuh signer lokal
+            const _isCold = !!window.COLD_VAULT_BRIDGE?.isActiveCold?.();
+            if (!_isCold && (!SESSION?.unlocked || !SESSION?.signer)) {
                 showToast?.("Unlock wallet dulu", "error");
                 showPINUnlockScreen?.();
                 return;
@@ -153,7 +155,9 @@ function _sendLang(key, fallback) {
 // Menyalin alamat LENGKAP, bukan versi yang dipendekkan di UI.
 // =============================
 function copyWalletAddr() {
-    const address = SESSION?.address || getSelectedWallet?.()?.address;
+    const address = window.COLD_VAULT_BRIDGE?.getActiveColdWallet?.()?.address
+        || SESSION?.address
+        || getSelectedWallet?.()?.address;
     if (!address) {
         showToast?.(_sendLang("copy_failed", "Gagal menyalin"), "error");
         return;
@@ -203,8 +207,9 @@ function _updateSendWalletInfo() {
     const addrEl   = getEl("sendWalletAddr");
     const statusEl = getEl("sendWalletStatus");
 
-    const address  = SESSION?.address || null;
-    const unlocked = SESSION?.unlocked || false;
+    const cold     = window.COLD_VAULT_BRIDGE?.getActiveColdWallet?.() || null;
+    const address  = cold ? cold.address : (SESSION?.address || null);
+    const unlocked = cold ? true : (SESSION?.unlocked || false);
 
     const wallets = getWallets?.() || [];
     const wallet  = wallets.find(w => w.address?.toLowerCase() === address?.toLowerCase());
@@ -217,7 +222,11 @@ function _updateSendWalletInfo() {
             : "-";
     }
     if (statusEl) {
-        if (unlocked && address) {
+        if (cold && address) {
+            statusEl.innerHTML        = '<i class="fa-solid fa-shield-halved" style="margin-right:3px;"></i><span>' + _sendLang("wp_cold_vault", "COLD VAULT") + '</span>';
+            statusEl.style.background = "#6a3fd433";
+            statusEl.style.color      = "#d9c26a";
+        } else if (unlocked && address) {
             statusEl.innerHTML        = '<i class="fa-solid fa-lock-open" style="margin-right:3px;"></i><span data-lang="send_ready">' + _sendLang("send_ready", "Siap") + '</span>';
             statusEl.style.background = "#00cc6620";
             statusEl.style.color      = "#00cc66";
@@ -403,7 +412,8 @@ async function sendTx() {
         showToast?.("Jumlah tidak valid", "error");
         return;
     }
-    if (!SESSION?.unlocked || !SESSION?.signer) {
+    // Cold Vault (air-gapped) tidak butuh signer lokal
+    if (!window.COLD_VAULT_BRIDGE?.isActiveCold?.() && (!SESSION?.unlocked || !SESSION?.signer)) {
         showToast?.("Unlock wallet dulu", "error");
         showPINUnlockScreen?.();
         return;
@@ -493,10 +503,17 @@ async function executeSendTx() {
     }
 
     try {
-        const signer = (typeof requireSigner === "function") ? requireSigner() : SESSION?.signer;
+        // Akun Cold Vault -> signer virtual: unsignedTx -> modal QR -> scan signedTx -> provider.sendTransaction
+        const cold = window.COLD_VAULT_BRIDGE?.getActiveColdWallet?.() || null;
+        if (cold && fromAddress && cold.address.toLowerCase() !== fromAddress.toLowerCase()) {
+            throw new Error(_sendLang("cv_err_wallet_changed", "Wallet aktif berubah setelah konfirmasi. Ulangi pengiriman."));
+        }
+        const signer = cold
+            ? window.COLD_VAULT_BRIDGE.getSigner(cold.address)
+            : ((typeof requireSigner === "function") ? requireSigner() : SESSION?.signer);
         if (!signer) throw new Error("Wallet terkunci. Unlock dulu.");
 
-        updateSendProcess("Mengirim Transaksi...");
+        updateSendProcess(cold ? _sendLang("cv_waiting_sign", "Menunggu tanda tangan Cold Vault...") : "Mengirim Transaksi...");
 
         let tx;
         if (isNativeToken) {
@@ -513,7 +530,7 @@ async function executeSendTx() {
             );
         }
 
-        updateSendProcess("Menunggu Konfirmasi...");
+        updateSendProcess("Menunggu Konfirmasi...");   // (Cold Vault: tx sudah disiarkan ke jaringan)
 
         const receipt = await tx.wait();
         if (receipt.status !== 1) throw new Error("Transaksi gagal di blockchain");
