@@ -14,15 +14,16 @@ jobs:
       - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Download Offline QR Scanner Library
+      - name: Siapkan Pustaka Offline (ethers & html5-qrcode)
         run: |
           mkdir -p app/src/main/assets/vendor
-          npm pack html5-qrcode@2.3.8
-          tar -xzf html5-qrcode-2.3.8.tgz
-          cp package/html5-qrcode.min.js app/src/main/assets/vendor/html5-qrcode.min.js
-          rm -rf package html5-qrcode-2.3.8.tgz
-          test -s app/src/main/assets/vendor/html5-qrcode.min.js || { echo "::error::Gagal mengekstrak html5-qrcode.min.js"; exit 1; }
-          ls -lh app/src/main/assets/vendor/html5-qrcode.min.js
+          npm install --no-save ethers@5.7.2 html5-qrcode@2.3.8
+          cp node_modules/ethers/dist/ethers.umd.min.js app/src/main/assets/vendor/ethers.min.js
+          cp node_modules/html5-qrcode/html5-qrcode.min.js app/src/main/assets/vendor/html5-qrcode.min.js
+          rm -rf node_modules package.json package-lock.json
+          test -s app/src/main/assets/vendor/ethers.min.js || { echo "::error::ethers.min.js gagal disalin"; exit 1; }
+          test -s app/src/main/assets/vendor/html5-qrcode.min.js || { echo "::error::html5-qrcode.min.js gagal disalin"; exit 1; }
+          ls -lh app/src/main/assets/vendor/
 
       - name: Debug - struktur repo
         run: |
@@ -44,6 +45,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
+          # Default action ini memasang paket "tools" yang sudah dihapus dari
+          # repository Google (error: Failed to find package 'tools').
+          # String kosong = lewati paket tambahan. Lisensi tetap diterima otomatis.
           packages: ''
 
       - name: Decode Keystore
