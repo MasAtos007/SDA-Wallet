@@ -920,9 +920,13 @@ function showWalletManageScreen() {
                 <div style="width:34px;height:34px;min-width:34px;background:#1a1a1a;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px;"><i class="fa-solid fa-plus"></i></div>
                 ${LANG[CURRENT_LANG]?.add_account_btn || 'Tambah Account (seed sama)'}
             </button>` : ""}
-            <button onclick="showImportExternalPKScreen()" style="width:100%;padding:13px 16px;background:#0d1420;border:1px dashed #2a4a7f;border-radius:14px;color:#6699ff;font-size:14px;cursor:pointer;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+            <button onclick="showImportExternalPKScreen()" style="width:100%;padding:13px 16px;background:#0d1420;border:1px dashed #2a4a7f;border-radius:14px;color:#6699ff;font-size:14px;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;gap:12px;">
                 <div style="width:34px;height:34px;min-width:34px;background:rgba(102,153,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#6699ff;font-size:14px;"><i class="fa-solid fa-file-import"></i></div>
                 ${LANG[CURRENT_LANG]?.import_external_btn || 'Import dari Seed / PK Lain'}
+            </button>
+            <button onclick="coldVaultConnectFromManager()" style="width:100%;padding:13px 16px;background:linear-gradient(135deg,rgba(106,63,212,0.18),rgba(217,194,106,0.12));border:1px dashed #b8962e;border-radius:14px;color:#d9c26a;font-size:14px;cursor:pointer;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+                <div style="width:34px;height:34px;min-width:34px;background:rgba(217,194,106,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#d9c26a;font-size:14px;"><i class="fa-solid fa-shield-halved"></i></div>
+                ${LANG[CURRENT_LANG]?.connect_cold_vault_btn || 'Hubungkan Sidra Cold Vault (Scan QR)'}
             </button>
             <button onclick="showSetPINScreen(true)" style="width:100%;padding:14px 16px;background:#141414;border:1px solid #2a2a2a;border-radius:14px;color:#fff;font-size:14px;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;gap:12px;">
                 <div style="width:34px;height:34px;min-width:34px;background:rgba(153,102,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#a370ff;font-size:14px;"><i class="fa-solid fa-key"></i></div>
