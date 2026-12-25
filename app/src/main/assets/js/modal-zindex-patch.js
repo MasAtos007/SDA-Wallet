@@ -234,69 +234,92 @@
     // ------------------------------------------------
     // ANDROID BACK BUTTON
     // ------------------------------------------------
-    const MODALS = [
-        { id: "txDetailModal",     close: () => closeTxDetail?.() },
-        { id: "swapSuccessModal",  close: () => closeSwapSuccessModal?.() },
-        { id: "sendSuccessModal",  close: () => closeSendSuccessModal?.() },
-        { id: "swapConfirmModal",  close: () => _closeSwapConfirm?.() },
-        { id: "sendConfirmModal",  close: () => closeSendConfirm?.() },
-        { id: "qrModal",           close: () => closeQRModal?.() },
-        { id: "receiveModal",      close: () => closeReceiveModal?.() },
-        { id: "walletPickerModal", close: () => closeWalletPicker?.() },
-        { id: "walletModal",       close: () => closeWalletSetting?.() },
-        { id: "lpModal",           close: () => document.getElementById("closeLpModal")?.click() },
-        { id: "swapModal",         close: () => { document.getElementById("swapModal")?.classList.remove("show"); setBottomNavActive?.("navHome"); } },
-        { id: "sendModal",         close: () => { document.getElementById("sendModal")?.classList.remove("show"); setBottomNavActive?.("navHome"); } },
-        { id: "txModal",           close: () => closeTxModal?.() },
-        { id: "accountDetailBox",  close: () => document.getElementById("accountDetailBox")?.remove() },
-        { id: "renameAccountBox",  close: () => document.getElementById("renameAccountBox")?.remove() },
-        { id: "deleteAccountBox",  close: () => document.getElementById("deleteAccountBox")?.remove() },
-        { id: "resetConfirmBox",   close: () => document.getElementById("resetConfirmBox")?.remove() },
-        { id: "onboardingOverlay", close: () => {
-            if (window.SESSION?.unlocked) _hideOnboarding?.();
-        }},
-    ];
+    const byId = (id) => document.getElementById(id);
+    const click = (sel) => () => document.querySelector(sel)?.click();
+    const call = (name, id) => () => typeof window[name] === "function" ? window[name]() : hide(byId(id));
+
+    // Cara menutup khusus. Modal yang tidak terdaftar di sini disembunyikan oleh hide().
+    const CLOSERS = {
+        sidraP2P:           () => window.backSidraP2P?.(),
+        txDetailModal:      call("closeTxDetail", "txDetailModal"),
+        txModal:            call("closeTxModal", "txModal"),
+        swapSuccessModal:   call("closeSwapSuccessModal", "swapSuccessModal"),
+        sendSuccessModal:   call("closeSendSuccessModal", "sendSuccessModal"),
+        swapConfirmModal:   call("_closeSwapConfirm", "swapConfirmModal"),
+        sendConfirmModal:   call("closeSendConfirm", "sendConfirmModal"),
+        confirmModal:       call("closeConfirmModal", "confirmModal"),
+        qrModal:            call("closeQRModal", "qrModal"),
+        receiveModal:       call("closeReceiveModal", "receiveModal"),
+        walletPickerModal:  call("closeWalletPicker", "walletPickerModal"),
+        walletModal:        call("closeWalletSetting", "walletModal"),
+        shareAppModal:      call("closeShareAppModal", "shareAppModal"),
+        pkGlobalModal:      call("closePKModal", "pkGlobalModal"),
+        lpModal:            click("#closeLpModal"),
+        swapModal:          () => { hide(byId("swapModal")); window.setBottomNavActive?.("navHome"); },
+        sendModal:          () => { hide(byId("sendModal")); window.setBottomNavActive?.("navHome"); },
+        // Lewat tombol Batal / latar agar permintaan yang menunggu ikut dibatalkan
+        "sidra-modal-overlay": () => byId("sidra-modal-overlay")?.click(),
+        "sbr-perm-overlay":    () => byId("sbr-perm-overlay")?.click(),
+        lpCollectConfirmModal: click("#cancelCollectBtn"),
+        lpRemoveConfirmModal:  click("#cancelRemoveBtn"),
+        lpConfirmModal:        click("#cancelLPBtn"),
+        updateModal:           click("#updateLaterBtn"),
+    };
+    // Dibuat ulang setiap dibuka, jadi aman dihapus
+    const REMOVE = ["tokenPopup", "aggCandidateModal", "accountDetailBox", "renameAccountBox",
+        "deleteAccountBox", "resetConfirmBox", "swapFailModal", "insufficientBalanceModal"];
+    const OTHERS = ["watchOnlyModal", "promptModal", "savedAddressModal",
+        "lpCollectSuccessModal", "lpRemoveSuccessModal", "lpSuccessModal"];
+    // Sedang memproses transaksi: back ditahan
+    const BUSY = ["swapLoadingOverlay", "lpLoadingOverlay", "sendProcessModal"];
+    const IDS = [...new Set([...Object.keys(CLOSERS), ...REMOVE, ...OTHERS, ...BUSY])];
 
     function isVisible(el) {
-        if (!el) return false;
-        return el.classList.contains("show") || 
-               el.style.display === "flex" || 
-               el.style.display === "block";
+        if (!el || !el.getClientRects().length) return false;
+        const cs = getComputedStyle(el);
+        return cs.visibility !== "hidden" && cs.pointerEvents !== "none";
+    }
+
+    function hide(el) {
+        if (!el) return;
+        el.classList.remove("show");
+        if (isVisible(el)) el.style.display = "none";
+        document.body.style.overflow = "";
+    }
+
+    // Modal paling atas: z-index terbesar, jika sama yang terakhir di DOM
+    function topModal() {
+        const z = (el) => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+        return IDS.map(byId).filter(isVisible).sort((a, b) =>
+            z(a) - z(b) || (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+        ).pop();
     }
 
     window._handleAndroidBack = function () {
-        for (const m of MODALS) {
-            const el = document.getElementById(m.id);
-            if (!isVisible(el)) continue;
+        const top = topModal();
 
-            // onboardingOverlay: cek apakah ini PIN lock screen
-            // (bukan wallet manager atau screen lain yang boleh di-close)
-            if (el.id === "onboardingOverlay") {
-                const screen = window._onboardState?.screen;
-                // Hanya blok back kalau ini benar-benar PIN lock screen
-                const isLockScreen = screen === "PIN_UNLOCK" || 
-                    screen === "WELCOME" ||
-                    (!window.SESSION?.unlocked && 
-                    screen !== "WALLET_MANAGE" &&
-                    screen !== "IMPORT_CHOICE" &&
-                    screen !== "IMPORT_PHRASE" &&
-                    screen !== "IMPORT_PK" &&
-                    screen !== "ADD_ACCOUNT" &&
-                    screen !== "IMPORT_EXT" &&
-                    screen !== "SET_PIN" &&
-                    screen !== "SUCCESS");
-                
-                if (isLockScreen) {
-                    return false; // minimize app
-                }
-                _hideOnboarding?.();
-                return true;
-            }
-
-            m.close();
+        const onboard = byId("onboardingOverlay");
+        if (isVisible(onboard) && (!top || (parseInt(getComputedStyle(onboard).zIndex, 10) || 0) >= (parseInt(getComputedStyle(top).zIndex, 10) || 0))) {
+            const screen = window._onboardState?.screen;
+            const closable = ["WALLET_MANAGE", "IMPORT_CHOICE", "IMPORT_PHRASE", "IMPORT_PK",
+                "ADD_ACCOUNT", "IMPORT_EXT", "SET_PIN", "SUCCESS"];
+            // Layar kunci PIN / welcome: jangan ditutup, biarkan app di-minimize
+            if (screen === "PIN_UNLOCK" || screen === "WELCOME" ||
+                (!window.SESSION?.unlocked && !closable.includes(screen))) return false;
+            window._hideOnboarding?.();
             return true;
         }
-        return false;
+
+        if (!top) return false;
+        if (BUSY.includes(top.id)) return true;
+        try {
+            if (CLOSERS[top.id]) CLOSERS[top.id]();
+            else if (REMOVE.includes(top.id)) top.remove();
+            else hide(top);
+        } catch (e) {
+            hide(top);
+        }
+        return true;
     };
 
     // Fallback closeSendSuccessModal
